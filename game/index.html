@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Echochain — the word game where every word echoes the last</title>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<header class="topbar">
+  <div class="brand">
+    <div class="logo">ECHO<span>CHAIN</span></div>
+    <div class="tagline">Every word echoes the last two letters of the one before it.</div>
+  </div>
+  <div class="top-actions">
+    <button id="howtoBtn" class="btn ghost" type="button">How to play</button>
+    <button id="soundBtn" class="btn ghost" type="button">Sound: on</button>
+  </div>
+</header>
+
+<main class="layout">
+  <section class="chain-panel" aria-label="Your word chain">
+    <div class="panel-head">
+      <h2>Your chain</h2>
+      <div id="chainCount" class="pill">0 links</div>
+    </div>
+    <ol id="chain" class="chain"></ol>
+    <div id="nextBanner" class="next-banner">
+      Next word starts with <strong id="nextPrefix">–</strong>
+      <span id="goldenBadge" class="golden-badge" hidden>GOLDEN LINK — 6+ letters scores double</span>
+    </div>
+  </section>
+
+  <section class="play-panel" aria-label="Play">
+    <div class="hud">
+      <div class="hud-box"><span class="hud-label">Score</span><span id="score" class="hud-value">0</span></div>
+      <div class="hud-box"><span class="hud-label">Streak</span><span id="streak" class="hud-value">×1</span></div>
+      <div class="hud-box"><span class="hud-label">Level</span><span id="level" class="hud-value">1</span></div>
+      <div class="hud-box"><span class="hud-label">Best</span><span id="best" class="hud-value">0</span></div>
+    </div>
+    <div class="timer-wrap" aria-label="Time left">
+      <div id="timerBar" class="timer-bar"></div>
+      <span id="timerText" class="timer-text">60s</span>
+    </div>
+
+    <div id="tiles" class="tiles" aria-label="Your word"></div>
+    <div id="message" class="message" role="status">Press Start, then type a word and hit Enter.</div>
+
+    <div class="controls">
+      <button id="playBtn" class="btn primary" type="button">Play word ⏎</button>
+      <button id="hintBtn" class="btn" type="button">Hint (−5s)</button>
+      <button id="swapBtn" class="btn" type="button">New start (−10s)</button>
+      <button id="pauseBtn" class="btn" type="button">Pause</button>
+    </div>
+    <p class="keys">Type letters · <kbd>Enter</kbd> play · <kbd>Backspace</kbd> delete · <kbd>Esc</kbd> pause · <kbd>?</kbd> rules</p>
+    <div class="scoring-note">
+      Letter points: common <b>1</b> · mid <b>2–3</b> · rare J Q X Z <b>5</b> &nbsp;·&nbsp;
+      Length bonus <b>+25%</b> per letter past 4 &nbsp;·&nbsp; Streak <b>×2 / ×3 / ×5</b> &nbsp;·&nbsp;
+      Golden link <b>×2</b> on 6+ letters
+    </div>
+  </section>
+</main>
+
+<div id="startOverlay" class="overlay">
+  <div class="card">
+    <h1>ECHO<span>CHAIN</span></h1>
+    <p class="pitch">Build the longest chain of words you can. Each word must <strong>start with the last two letters</strong> of the word before it:</p>
+    <div class="example">
+      <span class="ex-word">PLAN<b>ET</b></span><span class="ex-arrow">→</span>
+      <span class="ex-word"><b>ET</b>CH</span><span class="ex-arrow">→</span>
+      <span class="ex-word"><b>CH</b>AIR</span><span class="ex-arrow">→</span>
+      <span class="ex-word"><b>IR</b>ON</span>
+    </div>
+    <div class="mode-row" role="radiogroup" aria-label="Game mode">
+      <button class="mode-card selected" data-mode="rush" type="button"><strong>Chain Rush</strong><span>60 seconds. Every word buys time. How long can you chain?</span></button>
+      <button class="mode-card" data-mode="daily" type="button"><strong>Daily Chain</strong><span>Today's starter. Reach 12 links in 90 seconds.</span></button>
+      <button class="mode-card" data-mode="practice" type="button"><strong>Practice</strong><span>No clock. Learn the echoes at your own pace.</span></button>
+    </div>
+    <button id="startBtn" class="btn primary big" type="button">Start chaining</button>
+    <p class="fineprint">Longer words and clean streaks score more. Golden links double big words. Stuck? A hint costs 5s, a fresh start 10s — free when no word can follow.</p>
+  </div>
+</div>
+
+<div id="howtoOverlay" class="overlay" hidden>
+  <div class="card">
+    <h2>How to play Echochain</h2>
+    <ul class="rules">
+      <li><strong>The echo rule:</strong> your word must begin with the last <strong>two letters</strong> of the previous word. PLANET → <b>ET</b>CH → <b>CH</b>AIR → <b>IR</b>ON.</li>
+      <li><strong>Scoring:</strong> rare letters are worth more, longer words earn a length bonus, and clean streaks multiply everything (×2 at 3, ×3 at 6, ×5 at 10). A refused word breaks the streak and costs 2 seconds.</li>
+      <li><strong>Time:</strong> in Chain Rush every accepted word adds time back — longer words add more. At level 2 (6 links) words need 4+ letters; at level 3 (14 links), 5+.</li>
+      <li><strong>Golden links:</strong> sometimes the next link glows gold — play a word of 6+ letters on it for double points.</li>
+      <li><strong>Stuck?</strong> Hint reveals a playable word (−5s). New start swaps the seed word (−10s). Both are free when no word can follow your ending.</li>
+      <li><strong>Words:</strong> common English words count, plurals included. No repeats in one chain.</li>
+    </ul>
+    <p class="keys">Controls: type letters, <kbd>Enter</kbd> to play, <kbd>Backspace</kbd> to delete, <kbd>Esc</kbd> to pause, or use the buttons with the mouse.</p>
+    <button id="howtoClose" class="btn primary" type="button">Got it — back to the chain</button>
+  </div>
+</div>
+
+<div id="endOverlay" class="overlay" hidden>
+  <div class="card">
+    <h2 id="endTitle">Time!</h2>
+    <div id="endRank" class="rank">Word Weaver</div>
+    <div class="stats">
+      <div><span>Score</span><strong id="statScore">0</strong></div>
+      <div><span>Links</span><strong id="statLinks">0</strong></div>
+      <div><span>Best streak</span><strong id="statStreak">0</strong></div>
+      <div><span>Accuracy</span><strong id="statAccuracy">0%</strong></div>
+    </div>
+    <p id="endChain" class="end-chain"></p>
+    <label class="share-label" for="shareText">Share your chain</label>
+    <textarea id="shareText" rows="3" readonly></textarea>
+    <div class="controls">
+      <button id="copyBtn" class="btn" type="button">Copy result</button>
+      <button id="againBtn" class="btn primary" type="button">Play again</button>
+      <button id="menuBtn" class="btn" type="button">Change mode</button>
+    </div>
+  </div>
+</div>
+
+<script type="module" src="ui.js"></script>
+</body>
+</html>
