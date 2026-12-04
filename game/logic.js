@@ -1,8 +1,12 @@
 // Echochain game logic: pure functions over a plain state object, no DOM.
 // The twist: every word you play must begin with the last two letters of the
 // word before it (PLANET -> ETCH -> CHAIR -> IRON ...), so the chain echoes.
+// Version 2 adds Rescue Echoes (a one-letter echo when a two-letter ending is
+// a dead end, so a chain never dies on NT/NG/SS), rotating Echo Quests,
+// open/risky echo bonuses, bridge re-seeds that keep your chain, and two new
+// modes (Blitz and Quest) alongside Rush, Daily and Practice.
 
-import { WORD_SET, STARTERS, wordsStartingWith } from './words.js';
+import { WORD_SET, STARTERS, wordsStartingWith, wordsStartingWithLetter } from './words.js';
 
 /** Points per letter: common letters 1, middling 2, awkward 3, rare 5. */
 export const LETTER_POINTS = {
@@ -12,9 +16,26 @@ export const LETTER_POINTS = {
 
 export const MODES = {
   rush: { label: 'Chain Rush', seconds: 60, timed: true },
+  blitz: { label: 'Blitz', seconds: 30, timed: true, blurb: '30 seconds, hotter bonuses' },
   daily: { label: 'Daily Chain', seconds: 90, timed: true, target: 12 },
+  quest: { label: 'Echo Quest', seconds: 120, timed: true, target: 15 },
   practice: { label: 'Practice', seconds: Infinity, timed: false },
 };
+
+/** Rotating mini-goals. Completing one pays bonus points and time, then the
+ *  next quest is drawn, so every run asks for a different kind of word. */
+export const QUESTS = [
+  { id: 'long', label: 'Play a word of 7+ letters', check: (w) => w.length >= 7 },
+  { id: 'rare', label: 'Play a word with J, Q, X or Z', check: (w) => /[JQXZ]/.test(w) },
+  { id: 'open', label: 'End on an open echo (25+ follow-ups)', check: (w, ctx) => ctx.continuations >= 25 },
+  { id: 'risky', label: 'End on a tight echo (1–6 follow-ups)', check: (w, ctx) => ctx.continuations >= 1 && ctx.continuations <= 6 },
+  { id: 'vowels', label: 'Play a word with 3+ vowels', check: (w) => (w.match(/[AEIOU]/g) ?? []).length >= 3 },
+  { id: 'double', label: 'Play a word with a double letter', check: (w) => /(.)\1/.test(w) },
+  { id: 'unique', label: 'Play a word with no repeated letters', check: (w) => new Set(w).size === w.length },
+  { id: 'ende', label: 'Play a word ending in E', check: (w) => w.endsWith('E') },
+];
+export const QUEST_POINTS = 150;
+export const QUEST_TIME = 3;
 
 /** Small deterministic PRNG so daily games and screenshot scenes repeat exactly. */
 export function mulberry32(seed) {
@@ -37,7 +58,8 @@ export function seedFromString(text) {
   return h >>> 0;
 }
 
-/** Difficulty ramp: longer chains demand longer words and pay less time back. */
+/** Difficulty ramp: longer chains demand longer words and pay less time back.
+ *  `chainLength` counts the starter, so 6 means five links already played. */
 export function levelFor(chainLength) {
   if (chainLength >= 14) return { level: 3, minLength: 5, timeScale: 0.55 };
   if (chainLength >= 6) return { level: 2, minLength: 4, timeScale: 0.8 };
@@ -52,15 +74,31 @@ export function multiplierForStreak(streak) {
   return 1;
 }
 
-/** Is this an accepted dictionary word? Plurals and common verb endings count. */
+/** Is this an accepted dictionary word? Plurals and common endings count,
+ *  including -ies/-ied, comparatives and -ness, so everyday words like
+ *  "happier" or "kindness" are never refused. */
 export function isDictionaryWord(word) {
   if (WORD_SET.has(word)) return true;
-  if (word.endsWith('S') && WORD_SET.has(word.slice(0, -1))) return true;
-  if (word.endsWith('ES') && WORD_SET.has(word.slice(0, -2))) return true;
-  if (word.endsWith('ED') && (WORD_SET.has(word.slice(0, -2)) || WORD_SET.has(word.slice(0, -1)))) return true;
-  if (word.endsWith('ING') && (WORD_SET.has(word.slice(0, -3)) || WORD_SET.has(word.slice(0, -3) + 'E'))) return true;
-  if (word.endsWith('LY') && WORD_SET.has(word.slice(0, -2))) return true;
+  const has = (w) => WORD_SET.has(w);
+  if (word.endsWith('IES') && has(word.slice(0, -3) + 'Y')) return true;
+  if (word.endsWith('IED') && has(word.slice(0, -3) + 'Y')) return true;
+  if (word.endsWith('IER') && has(word.slice(0, -3) + 'Y')) return true;
+  if (word.endsWith('IEST') && has(word.slice(0, -4) + 'Y')) return true;
+  if (word.endsWith('ES') && has(word.slice(0, -2))) return true;
+  if (word.endsWith('S') && has(word.slice(0, -1))) return true;
+  if (word.endsWith('ED') && (has(word.slice(0, -2)) || has(word.slice(0, -1)))) return true;
+  if (word.endsWith('ING') && (has(word.slice(0, -3)) || has(word.slice(0, -3) + 'E'))) return true;
+  if (word.endsWith('EST') && (has(word.slice(0, -3)) || has(word.slice(0, -3) + 'E') || has(word.slice(0, -4)))) return true;
+  if (word.endsWith('ER') && (has(word.slice(0, -2)) || has(word.slice(0, -2) + 'E') || has(word.slice(0, -3)))) return true;
+  if (word.endsWith('LY') && has(word.slice(0, -2))) return true;
+  if (word.endsWith('NESS') && has(word.slice(0, -4))) return true;
   return false;
+}
+
+/** Draw a quest different from the current one. */
+function drawQuest(rng, currentId = null) {
+  const pool = QUESTS.filter((q) => q.id !== currentId);
+  return pool[Math.floor(rng() * pool.length)];
 }
 
 /** Start a game. `seedWord` opens the chain; the player must echo its last two letters. */
@@ -69,6 +107,7 @@ export function createGame({ mode = 'rush', seedWord = null, rng = Math.random }
   return {
     mode,
     chain: [starter],
+    bridges: new Set(),
     used: new Set([starter]),
     score: 0,
     streak: 0,
@@ -77,6 +116,15 @@ export function createGame({ mode = 'rush', seedWord = null, rng = Math.random }
     accepted: 0,
     hintsUsed: 0,
     swapsUsed: 0,
+    rescuesUsed: 0,
+    questsDone: 0,
+    quest: drawQuest(rng),
+    lastQuestBonus: 0,
+    lastQuestLabel: '',
+    bestWord: '',
+    bestGain: 0,
+    longestWord: '',
+    playedSeconds: 0,
     timeLeft: MODES[mode].seconds,
     golden: false,
     over: false,
@@ -86,55 +134,131 @@ export function createGame({ mode = 'rush', seedWord = null, rng = Math.random }
   };
 }
 
+/** Links played so far (bridge re-seeds do not count as links). */
+export function linksPlayed(state) {
+  return state.accepted;
+}
+
+/** Effective chain length for levels: starter plus links played. */
+function effectiveLength(state) {
+  return state.accepted + 1;
+}
+
 /** The two letters the next word must start with. */
 export function requiredPrefix(state) {
   const last = state.chain[state.chain.length - 1];
   return last.slice(-2);
 }
 
-/** Why a word was refused, or ok. Reasons drive the on-screen feedback. */
-export function validateWord(state, raw) {
-  const word = (raw ?? '').toUpperCase().replace(/[^A-Z]/g, '');
-  const { minLength } = levelFor(state.chain.length);
-  if (!word) return { ok: false, word, reason: 'empty' };
-  if (word.length < minLength) return { ok: false, word, reason: 'too-short', minLength };
-  if (!word.startsWith(requiredPrefix(state))) return { ok: false, word, reason: 'wrong-start', prefix: requiredPrefix(state) };
-  if (state.used.has(word)) return { ok: false, word, reason: 'used' };
-  if (!isDictionaryWord(word)) return { ok: false, word, reason: 'not-a-word' };
-  return { ok: true, word };
+/** The single letter a Rescue Echo must start with. */
+export function rescueLetter(state) {
+  const last = state.chain[state.chain.length - 1];
+  return last.slice(-1);
 }
 
-/** Points a word earns right now: letter points, length bonus, streak and golden multipliers. */
+/** How many dictionary words can follow a two-letter prefix right now. */
+export function continuationCount(state, prefix = requiredPrefix(state)) {
+  const { minLength } = levelFor(effectiveLength(state));
+  return wordsStartingWith(prefix).filter((w) => w.length >= minLength && !state.used.has(w)).length;
+}
+
+/** How many words could follow if `word` were played (its ending's strength). */
+export function continuationsAfter(state, word) {
+  const { minLength } = levelFor(effectiveLength(state) + 1);
+  return wordsStartingWith(word.slice(-2))
+    .filter((w) => w.length >= minLength && !state.used.has(w) && w !== word).length;
+}
+
+/** True when no word can follow the current two-letter echo. */
+export function isStuck(state) {
+  return continuationCount(state) === 0;
+}
+
+/** Would this word be a Rescue Echo (one-letter match out of a dead end)? */
+export function isRescueWord(state, word) {
+  return isStuck(state) && !word.startsWith(requiredPrefix(state)) && word.startsWith(rescueLetter(state));
+}
+
+/** Why a word was refused, or ok. Reasons drive the on-screen feedback.
+ *  When the chain is stuck, a word matching only the last letter is accepted
+ *  as a Rescue Echo instead of refusing the player outright. */
+export function validateWord(state, raw) {
+  const word = (raw ?? '').toUpperCase().replace(/[^A-Z]/g, '');
+  const { minLength } = levelFor(effectiveLength(state));
+  if (!word) return { ok: false, word, reason: 'empty' };
+  if (word.length < minLength) return { ok: false, word, reason: 'too-short', minLength };
+  const rescue = isRescueWord(state, word);
+  if (!word.startsWith(requiredPrefix(state)) && !rescue) {
+    return { ok: false, word, reason: 'wrong-start', prefix: requiredPrefix(state), stuck: isStuck(state) };
+  }
+  if (state.used.has(word)) return { ok: false, word, reason: 'used' };
+  if (!isDictionaryWord(word)) return { ok: false, word, reason: 'not-a-word' };
+  return { ok: true, word, rescue };
+}
+
+/** Echo bonus: open endings (many follow-ups) pay a little, tight endings
+ *  that still live pay more, and a dead ending pays nothing extra — the
+ *  Rescue Echo will save the chain, but the bonus rewards foresight. */
+export function echoBonusFor(state, word) {
+  const n = continuationsAfter(state, word);
+  if (n >= 25) return { bonus: 20, kind: 'open', continuations: n };
+  if (n >= 1 && n <= 6) return { bonus: 40, kind: 'risky', continuations: n };
+  return { bonus: 0, kind: n === 0 ? 'dead' : 'plain', continuations: n };
+}
+
+/** Points a word earns right now: letter points, length bonus, streak and
+ *  golden multipliers, the echo bonus, and a half-points rescue tax. */
 export function scoreWord(state, word) {
   let letters = 0;
   for (const ch of word) letters += LETTER_POINTS[ch] ?? 1;
   const lengthBonus = 1 + Math.max(0, word.length - 4) * 0.25;
   const goldenBonus = state.golden && word.length >= 6 ? 2 : 1;
-  return Math.round(letters * 10 * lengthBonus * multiplierForStreak(state.streak) * goldenBonus);
+  const rescueTax = isRescueWord(state, word) ? 0.5 : 1;
+  const base = Math.round(letters * 10 * lengthBonus * multiplierForStreak(state.streak) * goldenBonus * rescueTax);
+  return base + echoBonusFor(state, word).bonus;
 }
 
-/** Seconds a word buys back: longer words buy more, higher levels buy less. */
+/** Seconds a word buys back: longer words buy more, higher levels buy less,
+ *  and Blitz pays hotter bonuses to match its shorter clock. */
 export function timeBonusFor(state, word) {
-  const { timeScale } = levelFor(state.chain.length);
-  return (1 + Math.max(0, word.length - 3) * 0.6) * timeScale;
+  const { timeScale } = levelFor(effectiveLength(state));
+  const modeScale = state.mode === 'blitz' ? 1.4 : 1;
+  return (1 + Math.max(0, word.length - 3) * 0.6) * timeScale * modeScale;
 }
 
-/** Play a word that validateWord accepted. Returns the points gained. */
+/** Play a word that validateWord accepted. Returns the points gained,
+ *  including any Echo Quest bonus the word completes. */
 export function applyWord(state, word) {
-  const gain = scoreWord(state, word);
+  const rescue = isRescueWord(state, word);
+  const ctx = { continuations: continuationsAfter(state, word) };
+  let gain = scoreWord(state, word);
   state.chain.push(word);
   state.used.add(word);
-  state.score += gain;
-  state.lastGain = gain;
-  state.streak += 1;
-  state.bestStreak = Math.max(state.bestStreak, state.streak);
   state.accepted += 1;
   state.attempts += 1;
+  state.streak += 1;
+  state.bestStreak = Math.max(state.bestStreak, state.streak);
+  if (rescue) state.rescuesUsed += 1;
+  if (gain > state.bestGain) { state.bestGain = gain; state.bestWord = word; }
+  if (word.length > state.longestWord.length) state.longestWord = word;
+  state.lastQuestBonus = 0;
+  state.lastQuestLabel = '';
+  if (state.quest && state.quest.check(word, ctx)) {
+    state.questsDone += 1;
+    state.lastQuestBonus = QUEST_POINTS;
+    state.lastQuestLabel = state.quest.label;
+    gain += QUEST_POINTS;
+    if (MODES[state.mode].timed) state.timeLeft = Math.min(99, state.timeLeft + QUEST_TIME);
+    state.quest = drawQuest(state.rng, state.quest.id);
+  }
+  state.score += gain;
+  state.lastGain = gain;
   if (MODES[state.mode].timed) {
     state.timeLeft = Math.min(99, state.timeLeft + timeBonusFor(state, word));
   }
   state.golden = state.rng() < 0.25;
-  if (state.mode === 'daily' && state.chain.length - 1 >= MODES.daily.target) {
+  const target = MODES[state.mode].target;
+  if (target && state.accepted >= target) {
     state.over = true;
     state.won = true;
   }
@@ -148,31 +272,38 @@ export function applyReject(state) {
   if (MODES[state.mode].timed) state.timeLeft = Math.max(0, state.timeLeft - 2);
 }
 
-/** Find one playable word for the hint button, or null when the chain is stuck.
- *  Prefers words whose own ending keeps the chain alive, so a hint never
- *  walks the player into a dead end when a living word exists. */
+/** Find one playable word for the hint button. Prefers words whose own ending
+ *  keeps the chain alive, so a hint never walks the player into a dead end
+ *  when a living word exists. When the chain is stuck, hints a Rescue Echo. */
 export function findHint(state) {
-  const { minLength } = levelFor(state.chain.length);
-  const options = wordsStartingWith(requiredPrefix(state))
+  const { minLength } = levelFor(effectiveLength(state));
+  const nextMin = levelFor(effectiveLength(state) + 1).minLength;
+  let options = wordsStartingWith(requiredPrefix(state))
     .filter((w) => w.length >= minLength && !state.used.has(w));
-  if (options.length === 0) return null;
+  if (options.length === 0) {
+    options = wordsStartingWithLetter(rescueLetter(state))
+      .filter((w) => w.length >= minLength && !state.used.has(w));
+    if (options.length === 0) return null;
+  }
   const living = options.filter((w) => {
     const next = wordsStartingWith(w.slice(-2));
-    return next.some((n) => n.length >= minLength && !state.used.has(n) && n !== w);
+    return next.some((n) => n.length >= nextMin && !state.used.has(n) && n !== w);
   });
   const pool = living.length > 0 ? living : options;
   pool.sort((a, b) => a.length - b.length || (a < b ? -1 : 1));
   return pool[Math.floor(state.rng() * Math.min(pool.length, 5))];
 }
 
-/** Swap the seed word when a chain runs dry: fresh starter, costs ten seconds —
- *  free when no word can follow the current ending, so a chain never dead-ends. */
+/** Bridge re-seed: a fresh starter joins the chain as a bridge link, keeping
+ *  score, links and history — costs ten seconds, free when the chain is
+ *  stuck, so changing direction never wipes a good run. */
 export function applySwap(state) {
-  const stuck = findHint(state) === null;
+  const stuck = isStuck(state);
   let next = STARTERS[Math.floor(state.rng() * STARTERS.length)].toUpperCase();
   if (next === state.chain[state.chain.length - 1]) next = STARTERS[0].toUpperCase();
-  state.chain = [next];
-  state.used = new Set([next]);
+  state.chain.push(next);
+  state.bridges.add(state.chain.length - 1);
+  state.used.add(next);
   state.streak = 0;
   state.swapsUsed += 1;
   state.golden = false;
@@ -199,8 +330,9 @@ export function dailyGame(dateText) {
 
 /** End-of-round title, from first links to legend. */
 export function rankTitle(state) {
-  const links = state.chain.length - 1;
-  if (state.won) return 'Daily Champion';
+  const links = state.accepted;
+  if (state.won && state.mode === 'daily') return 'Daily Champion';
+  if (state.won) return 'Quest Champion';
   if (links >= 20) return 'Lexicon Legend';
   if (links >= 14) return 'Chain Master';
   if (links >= 9) return 'Word Weaver';
@@ -211,8 +343,9 @@ export function rankTitle(state) {
 
 /** Copyable result summary for sharing a finished round. */
 export function shareText(state) {
-  const links = state.chain.length - 1;
+  const links = state.accepted;
   const mode = MODES[state.mode].label;
   const chain = state.chain.join(' → ');
-  return `Echochain ${mode}: ${state.score} pts, ${links} links, best streak ${state.bestStreak} (${rankTitle(state)})\n${chain}`;
+  const quests = state.questsDone ? `, ${state.questsDone} quests` : '';
+  return `Echochain ${mode}: ${state.score} pts, ${links} links, best streak ${state.bestStreak}${quests} (${rankTitle(state)})\n${chain}`;
 }

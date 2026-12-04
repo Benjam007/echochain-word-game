@@ -27,7 +27,9 @@
     <ol id="chain" class="chain"></ol>
     <div id="nextBanner" class="next-banner">
       Next word starts with <strong id="nextPrefix">–</strong>
+      <span id="echoCount" class="echo-count"></span>
       <span id="goldenBadge" class="golden-badge" hidden>GOLDEN LINK — 6+ letters scores double</span>
+      <span id="rescueBadge" class="rescue-badge" hidden></span>
     </div>
   </section>
 
@@ -43,20 +45,31 @@
       <span id="timerText" class="timer-text">60s</span>
     </div>
 
+    <div id="questCard" class="quest-card" aria-label="Current Echo Quest">
+      <span class="quest-label">Echo Quest <span id="questDone" class="quest-done"></span></span>
+      <span id="questText" class="quest-text">Play a word of 7+ letters</span>
+      <span class="quest-reward">+150 pts · +3s</span>
+    </div>
+
     <div id="tiles" class="tiles" aria-label="Your word"></div>
+    <div id="preview" class="preview" aria-live="polite"></div>
     <div id="message" class="message" role="status">Press Start, then type a word and hit Enter.</div>
 
     <div class="controls">
       <button id="playBtn" class="btn primary" type="button">Play word ⏎</button>
       <button id="hintBtn" class="btn" type="button">Hint (−5s)</button>
-      <button id="swapBtn" class="btn" type="button">New start (−10s)</button>
+      <button id="swapBtn" class="btn" type="button">Bridge (−10s)</button>
       <button id="pauseBtn" class="btn" type="button">Pause</button>
     </div>
-    <p class="keys">Type letters · <kbd>Enter</kbd> play · <kbd>Backspace</kbd> delete · <kbd>Esc</kbd> pause · <kbd>?</kbd> rules</p>
+
+    <div id="keyboard" class="keyboard" aria-label="On-screen keyboard"></div>
+
+    <p class="keys">Type letters or tap the keyboard · <kbd>Enter</kbd> play · <kbd>Backspace</kbd> delete · <kbd>Esc</kbd> pause · <kbd>?</kbd> rules</p>
     <div class="scoring-note">
       Letter points: common <b>1</b> · mid <b>2–3</b> · rare J Q X Z <b>5</b> &nbsp;·&nbsp;
       Length bonus <b>+25%</b> per letter past 4 &nbsp;·&nbsp; Streak <b>×2 / ×3 / ×5</b> &nbsp;·&nbsp;
-      Golden link <b>×2</b> on 6+ letters
+      Golden link <b>×2</b> on 6+ letters &nbsp;·&nbsp; Open echo <b>+20</b> · Tight echo <b>+40</b> &nbsp;·&nbsp;
+      Dead echo? <b>Rescue</b> matches one letter at half points
     </div>
   </section>
 </main>
@@ -73,11 +86,14 @@
     </div>
     <div class="mode-row" role="radiogroup" aria-label="Game mode">
       <button class="mode-card selected" data-mode="rush" type="button"><strong>Chain Rush</strong><span>60 seconds. Every word buys time. How long can you chain?</span></button>
+      <button class="mode-card" data-mode="blitz" type="button"><strong>Blitz</strong><span>30 seconds, hotter time bonuses. Pure speed.</span></button>
       <button class="mode-card" data-mode="daily" type="button"><strong>Daily Chain</strong><span>Today's starter. Reach 12 links in 90 seconds.</span></button>
+      <button class="mode-card" data-mode="quest" type="button"><strong>Echo Quest</strong><span>Reach 15 links in 120 seconds, chasing quests.</span></button>
       <button class="mode-card" data-mode="practice" type="button"><strong>Practice</strong><span>No clock. Learn the echoes at your own pace.</span></button>
     </div>
     <button id="startBtn" class="btn primary big" type="button">Start chaining</button>
-    <p class="fineprint">Longer words and clean streaks score more. Golden links double big words. Stuck? A hint costs 5s, a fresh start 10s — free when no word can follow.</p>
+    <p id="bestsLine" class="bests-line"></p>
+    <p class="fineprint">Longer words and clean streaks score more. Golden links double big words. Watch the live preview: it warns you before a word ends on a dead echo, and a Rescue Echo (one letter, half points) saves the chain when no word can follow. Echo Quests pay +150 and +3s. A Bridge re-seed keeps your chain and score.</p>
   </div>
 </div>
 
@@ -86,13 +102,16 @@
     <h2>How to play Echochain</h2>
     <ul class="rules">
       <li><strong>The echo rule:</strong> your word must begin with the last <strong>two letters</strong> of the previous word. PLANET → <b>ET</b>CH → <b>CH</b>AIR → <b>IR</b>ON.</li>
+      <li><strong>Live preview:</strong> as you type, the preview shows the points and time your word would earn and how many words could follow its ending. Open endings (25+ follow-ups) pay +20; tight endings (1–6) pay +40; a dead ending (like NT or NG, which no word starts with) is flagged before you play it.</li>
+      <li><strong>Rescue Echo:</strong> if no word can follow your ending, match just the <strong>last letter</strong> instead — the word scores half points, but the chain lives. Hints find Rescue Echoes too.</li>
       <li><strong>Scoring:</strong> rare letters are worth more, longer words earn a length bonus, and clean streaks multiply everything (×2 at 3, ×3 at 6, ×5 at 10). A refused word breaks the streak and costs 2 seconds.</li>
-      <li><strong>Time:</strong> in Chain Rush every accepted word adds time back — longer words add more. At level 2 (6 links) words need 4+ letters; at level 3 (14 links), 5+.</li>
+      <li><strong>Echo Quests:</strong> a rotating mini-goal (a 7+ letter word, a J/Q/X/Z word, a double letter…) pays <b>+150 points and +3 seconds</b> when your word completes it.</li>
+      <li><strong>Time:</strong> in timed modes every accepted word adds time back — longer words add more. At level 2 (5 links) words need 4+ letters; at level 3 (13 links), 5+.</li>
       <li><strong>Golden links:</strong> sometimes the next link glows gold — play a word of 6+ letters on it for double points.</li>
-      <li><strong>Stuck?</strong> Hint reveals a playable word (−5s). New start swaps the seed word (−10s). Both are free when no word can follow your ending.</li>
-      <li><strong>Words:</strong> common English words count, plurals included. No repeats in one chain.</li>
+      <li><strong>Stuck or bored of an ending?</strong> Hint reveals a playable word (−5s). Bridge adds a fresh starter to your chain (−10s, free when stuck) without wiping your score or links.</li>
+      <li><strong>Words:</strong> common English words count, plurals and everyday endings included (cats, walked, happier, kindness). No repeats in one chain.</li>
     </ul>
-    <p class="keys">Controls: type letters, <kbd>Enter</kbd> to play, <kbd>Backspace</kbd> to delete, <kbd>Esc</kbd> to pause, or use the buttons with the mouse.</p>
+    <p class="keys">Controls: type letters or tap the on-screen keyboard, <kbd>Enter</kbd> to play, <kbd>Backspace</kbd> to delete, <kbd>Esc</kbd> to pause, or use the buttons with the mouse.</p>
     <button id="howtoClose" class="btn primary" type="button">Got it — back to the chain</button>
   </div>
 </div>
@@ -106,7 +125,10 @@
       <div><span>Links</span><strong id="statLinks">0</strong></div>
       <div><span>Best streak</span><strong id="statStreak">0</strong></div>
       <div><span>Accuracy</span><strong id="statAccuracy">0%</strong></div>
+      <div><span>Longest word</span><strong id="statLongest">—</strong></div>
+      <div><span>Quests done</span><strong id="statQuests">0</strong></div>
     </div>
+    <p id="endExtra" class="end-extra"></p>
     <p id="endChain" class="end-chain"></p>
     <label class="share-label" for="shareText">Share your chain</label>
     <textarea id="shareText" rows="3" readonly></textarea>

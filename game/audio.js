@@ -52,6 +52,25 @@ export function playTick() {
   tone(980, ctx.currentTime, 0.05, 'square', 0.04);
 }
 
+/** Echo Quest complete: a bright four-note arpeggio. */
+export function playQuest() {
+  if (!ensureContext()) return;
+  [659, 784, 988, 1319].forEach((f, i) => tone(f, ctx.currentTime + i * 0.07, 0.16, 'triangle', 0.1));
+}
+
+/** Rescue Echo: a relieved rising sweep out of a dead end. */
+export function playRescue() {
+  if (!ensureContext()) return;
+  [330, 440, 554, 659].forEach((f, i) => tone(f, ctx.currentTime + i * 0.05, 0.14, 'sine', 0.1));
+}
+
+/** Milestone (every five links): two warm chimes. */
+export function playMilestone() {
+  if (!ensureContext()) return;
+  tone(784, ctx.currentTime, 0.18, 'triangle', 0.1);
+  tone(1046, ctx.currentTime + 0.1, 0.24, 'triangle', 0.1);
+}
+
 /** Round over: a small three-note settle (brighter when the daily is won). */
 export function playEnd(won) {
   if (!ensureContext()) return;

@@ -1,5 +1,9 @@
-// Echochain's dictionary: common English words, three to ten letters, packed
-// as plain text and indexed by their first two letters for hints and checks.
+// Echochain's dictionary: common English words, three to fifteen letters,
+// packed as plain text and indexed by their first two letters (and first
+// letter, for Rescue Echoes) for hints and checks. Version 2 added the
+// everyday words players reach for first (day, city, computer, chocolate…),
+// words for the prefixes chains get stuck on (TY, CY, GY, UM, EE, OW…),
+// and long golden-link words (butterfly, waterfall, thunderstorm…).
 const PACKED = `
 able about above absent absorb absurd abuse access accident account accuse
 achieve acid across act action active actor actual adapt add address adjust
@@ -668,25 +672,237 @@ ethos etiquette etude llama llano ooze oodles oolong tzar tsar rhythm
 rhythmic rye cinder dolphin indigo juniper tundra umpire willow yonder canyon
 cabinet orchid quiver delta harbour lantern compass orchard zephyr desert
 island journey igloo inkwell islet ivory
+day country government fact business service car city community information
+art research boy teacher education computer website banana chocolate sunshine
+birthday weekend bedroom bathroom flower turtle butterfly dragon wizard
+waterfall people time way man thing woman life child world school state
+family student group problem hand part place case week company system
+program question work number night point home water room mother area money
+story month lot right study book eye job word issue side kind head house
+friend father power hour game line end member law name team minute idea
+body back parent face level office door health person war history party
+result change morning reason girl moment force love human nature phone
+music market video photo camera coffee pizza elephant giraffe kangaroo
+library mountain ocean rainbow winter summer spring autumn holiday evening
+kitchen window tree bird fish cat dog horse monkey tiger lion bear wolf
+fox rabbit knight pirate treasure beach jungle volcano adventure moonlight
+starlight fireworks snowflake thunderstorm lightning rainbow unicorn mermaid
+castle kingdom princess prince queen crown jewel diamond emerald ruby
+sapphire crystal golden silver copper bronze iron steel wooden plastic
+glass paper cotton leather silk wool velvet satin linen denim
+typhoon tycoon typical type typo tyrant tyre tyke typing typist
+umbrella umbilical umbra umlaut umpire umpteen ultra ultimate ulcer ulna
+ulterior ultrasound ululate eel eerie eery nylon nymph nyala
+cycle cyber cyclone cylinder cymbal cynic cypress cyberspace ice icon icy
+icicle icing iconoclast llama llano owl owner owing owlet owlish zebra zen
+zero zeal zest zenith zealot zenana apex apricot apathy apollo apparition
+item itch itinerary italic itchy epoch epic epidermis epilogue epiphany
+dye dyer dying dynamo dynamic dynasty dynamite dyslexia gym gypsy gyrate
+gyroscope gymnasium gypsum okapi okay okra akimbo aardvark aerial aeroplane
+azure azimuth ozone ewe ewer aorta eon iodine ion oyster
+avocado avid avenue average avocadoes even event ever evening evidence
+ivy ivory over oven oval ovation upon upper upset uproar uphold upstairs
+ebony ebb ibex obey object obtain obvious occasion occupy occur ocean
+octopus odd offer office often ogle ogre ohm oink oil ointment old olive
+omen omit once one onion only open opera opinion opponent opportunity
+option orange orbit orchard order organ origin other otter ounce outcome
+outdoor outline output outside oval oven over owl own oxide oxygen oxen
+axe axis axiom axle exit extra exam example exile exist expand expect
+expert explain explode explore export expose express extend extinct
+extraordinary eye eyeball eyebrow eyelid eyesight eyewitness
+ghost ghetto ghostly ghoul rhythm rhubarb rhyme rhymester rhythmic
+lyric lynx lymph lyricist myth mystery myrtle mythology pyramid python
+pyjamas pajamas symbol system symptom synonym syndrome byline bygone bye
+hymn hyphen hybrid hygiene xylem xylophone xenon xeric
+gnome gnaw gnat gnu mnemonic knee kneel knife knight knock knot know
+psychology psychic psychiatry psalm pseudo tsunami tsar tzar
+eager eagle ear early earn earth ease easily east easy eat echo ecology
+economy edge edit editor educate eel effort egg ego eight either elbow
+elder elect elegant elephant elevator elite else email embark emerge
+emotion empire employ empty enable enact encounter end enemy energy
+engine enjoy enormous enough ensure enter entire entry envelope episode
+equal equip era erase erect error escape essay essential establish estate
+estimate ethics ethnic ethos etiquette etude evacuate evaluate even event
+every evidence evil evoke evolve exact exam exceed exchange excite excuse
+execute exercise exhibit exile exist expand expect expense expert explain
+explode explore export expose express extend extra eye fabric face fact
+factory fade fail fair faith fall false fame family famous fancy farm
+fashion fast fate father fault favour favorite fear feather feature
+february federal fee feed feel fellow fence festival fetch fever few
+fiction field fierce figure file fill film final finance find fine finger
+finish fire firm first fish fit fitness fix flag flame flash flat flavour
+flee fleet flesh flight float flood floor flour flow fluent fly focus fog
+fold folk follow food fool foot force forest forget fork form formal former
+fortune forward foster found fountain fox fraction frame free freeze frequent
+fresh friend frog from front frost fruit fuel full fun function fund funny
+furniture further future gadget gain galaxy gallery game gap garage garden
+garlic garment gas gate gather gaze gear gem gender general genius gentle
+genuine gesture ghost giant gift giggle ginger giraffe girl give glad
+glance glare glass glide glimpse globe glory glove glow glue goal goat
+goblet god gold golf good goose gorgeous gossip govern grab grace grade
+grain grand grant grape graph grasp grass grateful grave gravity great
+green greet grief grin grip grocery ground group grow growth guard guess
+guest guide guilty guitar gun habit habitat hail hair half hall hand handle
+hang happen happy harbour hard harm harvest hat hate have hazard head heal
+health heart heat heaven heavy heel height helicopter hell hello helmet
+help hence herb hero hesitate hidden high highway hill hint hip hire
+history hit hobby hockey hold hole holiday hollow home honest honey honour
+hook hope horizon horn horrible horse hospital host hotel hour house hover
+huge human humour hunt hurry hurt husband ice icon idea ideal identify
+idle igloo ignore ill image imagine immense immune impact import impose
+impress improve impulse inch include income increase index indicate indoor
+industry infant inform ingredient initial injure inner innocent input insect
+inside insist inspect inspire install instant instead instrument insure
+intact integer intend intense interact interest internal international
+internet interpret interrupt interval interview introduce invent invest
+invite involve iron island issue item ivory jacket jaguar jail jam january
+jazz jealous jeans jelly jewel job join joint joke journal journey joy
+judge juice jump jungle junior junk just kangaroo keen keep kettle key
+kick kid kidney kind kingdom kiss kit kitchen knee knife knock know koala
+label labour lack ladder lady lake lamp land landscape lane language lap
+large laser last late laugh laundry lava law lawn lawsuit layer lazy lead
+leaf league lean learn leather leave lecture left leg legal legend leisure
+lemon lend length lens lesson letter level liberty library licence license
+lid life lift light lightning like limb limit line linen link lion liquid
+list listen little live lizard load loan lobster local locate lock log
+lonely long look loose lord lose loss loud lounge love loyal luck luggage
+lumber lunar lunch luxury lyric machine magic magnet mail main maintain
+major make mammal manage manner mansion manual maple marble march margin
+marine mark market marriage mask mass master match material math matter
+maximum maybe meadow meal mean measure meat mechanism medal media melody
+melt member memory mental mention menu mercy mere merge merit merry metal
+method middle midnight might mild mile milk mill mind mine minimum minor
+mint minute miracle mirror miss mission mistake mix mobile model modern
+modest moisture moment monitor monkey monster month mood moon moral more
+morning mosquito mother motion motor mount mouse mouth move movie much
+mud muscle museum mushroom music must mutual mystery myth nail naked name
+narrow nasty nation native natural nature near neat necessary neck need
+negative neglect negotiate neighbour neither nephew nerve nest net network
+neutral never new news next nice night noble nobody nod noise nomination
+none noodle normal north nose notable note nothing notice notion novel
+now nuclear number nurse nut oak obey object obscure observe obtain
+obvious occasion ocean october octopus odd offer office often oil okay
+old olive olympic omen omit once onion online only open opera opinion
+opponent opportunity oppose option orange orbit orchard order ordinary
+organ origin original other otter ought ounce outcome outdoor outer outline
+output outside oven over overcome owe owl own owner oxygen oyster pace
+pack package page pain paint pair palace palm panda panel panic paper
+parade parent park part partner party pass passage passenger passion past
+patch path patience patient patrol pattern pause pay peace peach peak peanut
+pearl peasant pedal peel peer pen pencil people pepper perfect perform
+perfume perhaps period permanent permit person pet phase phone photo phrase
+piano pick picnic picture piece pig pigeon pile pilot pine pink pioneer
+pipe pirate pitch pizza place plain plan plane planet plant plastic plate
+play please pleasure plenty plot plus pocket poem poet point poison polar
+pole police policy polish polite poll pond pony pool poor popular portion
+pose position possess possible post pot potato potential pound pour powder
+power praise pray precise predict prefer prepare present president press
+pressure pretend pretty prevent price pride priest primary prince princess
+principal print prior prison private prize problem process produce product
+profession professor profile profit program progress project promise proof
+proper property proposal prospect protect proud prove provide public pudding
+pull pulse pumpkin pupil purchase pure purpose pursue push puzzle pyramid
+quality quantum quarter queen question quick quiet quit quite quiz quote
+rabbit raccoon race radar radio rail rain raise rally ramp ranch random
+range rank rapid rare rate rather ratio raven raw reach react read ready
+real reason rebel recall receive recent recipe record recycle reduce refer
+reflect reform refuse region register regret regular reject relax release
+relief rely remain remark remember remind remote remove rent repair repeat
+replace reply report represent republic request rescue research resemble
+reserve resist resort resource respect respond responsible rest restaurant
+restore restrict result resume retail retain retire return reunion reveal
+revenge revenue review reward rhinoceros rhythm rib rice rich rid ride
+ridge rifle right rigid ring riot ripple rise risk rival river road roar
+roast robot rock rocket rogue role roll roof rookie room root rope rose
+rough round route royal rub rude rug rule run rural rush rust ruthless
+sacred sad saddle safe sail salad salary sale salmon salon salt same sample
+sand sandwich sapphire sarcasm satellite satisfy sauce save scale scan
+scare scatter scene schedule school science scissors score scout scrap
+scratch screen script sculpt sea search season seat secret section secure
+seed seek seem segment select self sell semester send senior sense sentence
+separate sequence series serious serve session set settle seven severe
+sew shade shadow shaft shake shallow shame shape share shark sharp shave
+sheep sheet shelf shell sheriff shield shift shine ship shirt shock shoe
+shoot shop shore short shot should shoulder shout show shower shrimp shut
+shy sick side sigh sight sign signal silence silk silly silver similar
+simple sin sing single sink sir sister sit site situation six size sketch
+ski skill skin skirt sky slave sleep slice slide slight slim slip slope
+slow small smart smile smoke smooth snake snap snow soap soccer social
+sock sofa soft software soil solar soldier solid solution solve some son
+song soon sophisticated sorry sort soul sound soup source south space spare
+spark speak special species speech speed spell spend sphere spill spin
+spirit split spoil sponsor spoon sport spot spring square squeeze stability
+stable staff stage stain stair stake stamp stand star stare start state
+statement station statue stay steady steak steal steam steel steep steer
+stem step stick still sting stock stomach stone stop store storm story
+stove straight strain strange strategy stream street strength stress stretch
+strict strike string strip stroke strong structure struggle student studio
+study stuff style subject submit suburb succeed such sudden suffer sugar
+suggest suit summer summit super supply support supreme sure surface
+surprise surround survey survive suspect sustain swallow swear sweat sweep
+sweet swift swim swing switch symbol symptom system table tackle tail take
+tale talent talk tall tank tape target task taste tattoo taxi tea teach
+team tear technical technique technology teen telephone telescope tell
+temperature temple tempo tempt ten tennis tension tent term terrible test
+text thank theatre their theme theory therapy therefore thick thief thin
+thing think third thirst thirty thorough thought thousand threat three
+thrill throat through throw thumb thunder ticket tide tiger tight tile
+till timber time tiny tip tired tissue title toast today toddler toe
+together toilet token tomato tomorrow tone tongue tonight tool tooth top
+topic torch tornado tortoise toss total touch tough tour toward towel
+tower town toy trace track trade tradition traffic trail train transfer
+transform translate transport trap travel tray treasure treat tree trend
+trial tribe trick trigger trim trip triumph troop trouble truck true truly
+trunk trust truth try tube tuna tune tunnel turkey turn turtle tutor
+twelve twenty twice twin twist two type typical ugly ultimate umbrella
+unable unaware uncle uncover under undergo uniform union unique unit
+united universe unknown unlock until unusual update upgrade upon upper
+upset urban urge usage use used useful usual utility utmost utter vacant
+vacuum vague valley valuable value vanish vapour variety various vary
+vast vegetable vehicle velvet vendor venture verb verdict version very
+vessel veteran via vibrate victim victory video view village vintage
+violin virtual virus visible vision visit visual vital vivid vocal voice
+volcano volume vote voyage wage waist wait wake walk wall wander want
+war warm warn wash waste watch water wave way weak wealth weapon wear
+weather weave web wedding weekend weekly weigh weird welcome welfare well
+west wet whale what wheat wheel when where whisper white who whole whose
+why wicked wide widow wife wild will win wind window wine wing winner
+winter wipe wire wisdom wise wish witch with withdraw witness wolf woman
+wonder wood wool word work world worry worth would wound wrap wreck
+wrist write wrong yard yarn year yell yellow yesterday yet yield yoga
+yoghurt yolk young youth zebra zenith zero zone zoo zoom
+gemstone gemstones isle islet island islander isolate isolated isolation
+isobar isotope isometric isthmus issue issued issuer issuers
 `;
 
-/** Every dictionary word, uppercase. */
-export const WORDS = PACKED.split(/\s+/).filter(Boolean).map((w) => w.toUpperCase());
+/** Every dictionary word, uppercase, de-duplicated (the packed list above
+ *  intentionally overlaps: common words, tricky-prefix words and themed
+ *  words were added in layers, and each word should count only once). */
+export const WORDS = [...new Set(PACKED.split(/\s+/).filter(Boolean).map((w) => w.toUpperCase()))];
 
 /** Fast membership test for validation. */
 export const WORD_SET = new Set(WORDS);
 
 /** Words grouped by their first two letters, for hints and coverage checks. */
 const BY_PREFIX = new Map();
+const BY_LETTER = new Map();
 for (const word of WORDS) {
   const key = word.slice(0, 2);
   if (!BY_PREFIX.has(key)) BY_PREFIX.set(key, []);
   BY_PREFIX.get(key).push(word);
+  const letter = word[0];
+  if (!BY_LETTER.has(letter)) BY_LETTER.set(letter, []);
+  BY_LETTER.get(letter).push(word);
 }
 
 /** All dictionary words beginning with a two-letter prefix. */
 export function wordsStartingWith(prefix) {
   return BY_PREFIX.get(prefix.toUpperCase()) ?? [];
+}
+
+/** All dictionary words beginning with one letter (Rescue Echoes). */
+export function wordsStartingWithLetter(letter) {
+  return BY_LETTER.get(letter.toUpperCase()) ?? [];
 }
 
 /**
